@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+    <title>恋爱脑程度测试（要加钱冠名）</title>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <style>
+        :root {
+            --bg: #f2f2f7;
+            --card: rgba(255,255,255,.6);
+            --blur: 20px;
+            --accent: #ff3b82;
+            --text: #1c1c1e;
+            --subtext: #3a3a3c;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro", "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            color: var(--text);
+        }
+
+        .wrapper {
+            width: 100%;
+            max-width: 380px;
+            position: relative;
+        }
+
+        .card {
+            background: var(--card);
+            backdrop-filter: blur(var(--blur));
+            -webkit-backdrop-filter: blur(var(--blur));
+            border-radius: 24px;
+            padding: 32px 24px 40px;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, .15);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        h1 {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: #fff;
+            text-shadow: 0 1px 3px rgba(0,0,0,.2);
+        }
+
+        .subtitle {
+            font-size: 16px;
+            color: rgba(255,255,255,.85);
+            margin-bottom: 28px;
+        }
+
+        .screen {
+            display: none;
+            animation: fade .3s ease;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        @keyframes fade {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: rgba(255,255,255,.25);
+            border-radius: 3px;
+            margin-bottom: 24px;
+            overflow: hidden;
+        }
+
+        .progress {
+            height: 100%;
+            background: #fff;
+            border-radius: 3px;
+            transition: width .3s;
+        }
+
+        .question-text {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 24px;
+            color: #fff;
+            line-height: 1.4;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option {
+            background: rgba(255,255,255,.25);
+            border: 1px solid rgba(255,255,255,.35);
+            border-radius: 16px;
+            padding: 16px 20px;
+            font-size: 16px;
+            color: #fff;
+            cursor: pointer;
+            transition: all .2s;
+            text-align: left;
+            line-height: 1.4;
+        }
+
+        .option:active {
+            transform: scale(.98);
+            background: rgba(255,255,255,.35);
+        }
+
+        .btn {
+            background: rgba(255,255,255,.2);
+            border: 1px solid rgba(255,255,255,.3);
+            border-radius: 16px;
+            padding: 14px 36px;
+            font-size: 17px;
+            font-weight: 600;
+            color: #fff;
+            cursor: pointer;
+            transition: all .2s;
+            margin-top: 24px;
+        }
+
+        .btn:active {
+            transform: scale(.96);
+            background: rgba(255,255,255,.3);
+        }
+
+        .result-icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+            color: #fff;
+        }
+
+        .result-title {
+            font-size: 26px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            color: #fff;
+        }
+
+        .result-desc {
+            font-size: 16px;
+            color: rgba(255,255,255,.9);
+            line-height: 1.7;
+            margin-bottom: 26px;
+            max-height: 260px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="wrapper">
+        <div class="card">
+            <!-- 欢迎页 -->
+            <div id="welcome" class="screen active">
+                <h1>恋爱脑程度测试</h1>
+                <p class="subtitle">共8题 · 测测你的恋爱脑段位</p>
+                <button class="btn" onclick="start()">开始测试</button>
+            </div>
+
+            <!-- 题目页 -->
+            <div id="quiz" class="screen">
+                <div class="progress-bar">
+                    <div id="progress" class="progress" style="width:0%"></div>
+                </div>
+                <div id="questionText" class="question-text"></div>
+                <div id="options" class="options"></div>
+            </div>
+
+            <!-- 结果页 -->
+            <div id="result" class="screen">
+                <div id="rIcon" class="result-icon"></div>
+                <div id="rTitle" class="result-title"></div>
+                <div id="rDesc" class="result-desc"></div>
+                <button class="btn" onclick="restart()">再来一次</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const data = [
+            {
+                q: "1. 当喜欢的人长时间不回消息时，你会：",
+                o: [
+                    { t: "立刻胡思乱想，疯狂发消息追问", s: 4 },
+                    { t: "隔几小时礼貌地问一下", s: 3 },
+                    { t: "先忙自己的，等对方回复", s: 2 },
+                    { t: "直接拉黑删除，懒得理", s: 1 }
+                ]
+            },
+            {
+                q: "2. 约会对象迟到半小时，你会：",
+                o: [
+                    { t: "担心出事，连续打电话", s: 4 },
+                    { t: "发消息确认情况", s: 3 },
+                    { t: "耐心等待，理解堵车", s: 2 },
+                    { t: "转身就走，不等了", s: 1 }
+                ]
+            },
+            {
+                q: "3. 发现对方朋友圈屏蔽你，你会：",
+                o: [
+                    { t: "立即质问，要求解释", s: 4 },
+                    { t: "委婉问原因", s: 3 },
+                    { t: "给彼此空间，不追问", s: 2 },
+                    { t: "直接分手，不接受隐瞒", s: 1 }
+                ]
+            },
+            {
+                q: "4. 对方说需要冷静几天，你会：",
+                o: [
+                    { t: "每天发消息表真心", s: 4 },
+                    { t: "偶尔关心一下", s: 3 },
+                    { t: "尊重决定，完全断联", s: 2 },
+                    { t: "欣然同意，正好单身", s: 1 }
+                ]
+            },
+            {
+                q: "5. 对方忘记你生日，你会：",
+                o: [
+                    { t: "极度伤心，怀疑爱情", s: 4 },
+                    { t: "暗示对方忘了重要日子", s: 3 },
+                    { t: "理解并自己庆祝", s: 2 },
+                    { t: "无所谓，省礼物了", s: 1 }
+                ]
+            },
+            {
+                q: "6. 看到TA和异性亲密合照，你会：",
+                o: [
+                    { t: "立刻吃醋，要求删除", s: 4 },
+                    { t: "心里介意，询问是谁", s: 3 },
+                    { t: "信任对方，不过问", s: 2 },
+                    { t: "毫不在意，各玩各的", s: 1 }
+                ]
+            },
+            {
+                q: "7. 吵架后冷战，你一般：",
+                o: [
+                    { t: "一小时不到就道歉", s: 4 },
+                    { t: "一天内主动和解", s: 3 },
+                    { t: "等对方先开口", s: 2 },
+                    { t: "冷战到底，随缘", s: 1 }
+                ]
+            },
+            {
+                q: "8. 分手后你会：",
+                o: [
+                    { t: "疯狂挽回，不惜代价", s: 4 },
+                    { t: "难过几天，慢慢释怀", s: 3 },
+                    { t: "理性分析，好聚好散", s: 2 },
+                    { t: "立即开启新生活", s: 1 }
+                ]
+            }
+        ];
+
+        let score = 0;
+        let cur = 0;
+
+        function start() {
+            score = 0;
+            cur = 0;
+            showQuestion();
+            go('welcome', 'quiz');
+        }
+
+        function showQuestion() {
+            const d = data[cur];
+            document.getElementById('questionText').textContent = d.q;
+            document.getElementById('progress').style.width = ((cur + 1) / data.length) * 100 + '%';
+            const optsBox = document.getElementById('options');
+            optsBox.innerHTML = '';
+            d.o.forEach(opt => {
+                const div = document.createElement('div');
+                div.className = 'option';
+                div.textContent = opt.t;
+                div.onclick = () => select(opt.s);
+                optsBox.appendChild(div);
+            });
+        }
+
+        function select(s) {
+            score += s;
+            cur++;
+            if (cur < data.length) {
+                showQuestion();
+            } else {
+                showResult();
+            }
+        }
+
+        function showResult() {
+            const resMap = [
+                {
+                    min: 28,
+                    icon: 'fas fa-ghost',
+                    title: '顶级恋爱脑 · 纯爱战神',
+                    desc: '恭喜，你是教科书级别的恋爱脑！为了爱情可以连夜坐高铁送奶茶，可以改简历只为和对方同城。朋友劝你清醒？不存在！你已经自动开启“TA就是全世界”滤镜。建议：在钱包和心里都留点余地，别把全部鸡蛋放在一个人的篮子里，否则摔碎的时候连蛋黄都捡不回来。'
+                },
+                {
+                    min: 22,
+                    icon: 'fas fa-cookie-bite',
+                    title: '半糖恋爱脑 · 微醺刚好',
+                    desc: '你属于“三分糖去冰”式恋爱脑，甜得刚好，还带点理智。会在朋友圈暗戳戳秀恩爱，但吵架后也知道先冷静三小时。朋友放心，家人满意。继续保持：偶尔撒点娇，偶尔装酷，爱情这杯饮料才能口感丰富。'
+                },
+                {
+                    min: 16,
+                    icon: 'fas fa-brain',
+                    title: '清醒恋爱脑 · 人间清醒',
+                    desc: '你是带脑子谈恋爱的典范。对方已读不回？你先健身、看书、搞钱，三小时后才发现手机没在身边。你深知：爱情是让生活变甜的奶油，而不是救命的主食。温馨提醒：偶尔允许自己“降智”十分钟，给浪漫一点可乘之机。'
+                },
+                {
+                    min: 10,
+                    icon: 'fas fa-shield-alt',
+                    title: '恋爱绝缘体 · 钛合金防御',
+                    desc: '你的心动雷达几乎失灵，暧昧信号全被屏蔽。别人送花，你第一反应是“这花会不会招虫”；别人说晚安，你说“早点睡对皮肤好”。防御值拉满，伤害为零。建议：把盾牌放低五厘米，让春风有机会吹进来。'
+                },
+                {
+                    min: 0,
+                    icon: 'fas fa-user-ninja',
+                    title: '反诈恋爱脑 · 无情反杀',
+                    desc: '你是行走的反诈APP，任何套路在你眼里都是透明。对方说“多喝热水”，你回“我订了净水器”；对方说“想你了”，你回“想我干嘛，想我银行卡？” 佩服！但别忘了，恋爱不是攻防战，偶尔卸下盔甲，才能拥抱真实体温。'
+                }
+            ];
+
+            const r = resMap.find(r => score >= r.min);
+            document.getElementById('rIcon').innerHTML = `<i class="${r.icon}"></i>`;
+            document.getElementById('rTitle').textContent = r.title;
+            document.getElementById('rDesc').textContent = r.desc;
+            go('quiz', 'result');
+        }
+
+        function restart() {
+            go('result', 'welcome');
+        }
+
+        function go(from, to) {
+            document.getElementById(from).classList.remove('active');
+            document.getElementById(to).classList.add('active');
+        }
+    </script>
+</body>
+</html>
